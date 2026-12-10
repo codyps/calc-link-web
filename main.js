@@ -555,6 +555,29 @@ async function boot() {
     }
   }
 
+  // Default: the local/bundled roms/ directory, if present.  It is tried
+  // before IndexedDB so a checkout or a self-hosted deployment can drop the
+  // dumps in roms/ and have the page start without a file picker.
+  let bundled = null;
+  try {
+    setStatus("Looking for roms/hcd62121.bin and roms/r27v802d-34.lsi2…");
+    bundled = await Promise.all([
+      fetchArray("roms/hcd62121.bin"),
+      fetchArray("roms/r27v802d-34.lsi2"),
+    ]);
+  } catch {
+    /* no bundled ROMs; use the saved copies or the file inputs */
+  }
+  if (bundled) {
+    try {
+      start(bundled[0], bundled[1], "roms/ directory");
+      return;
+    } catch (e) {
+      setStatus(`The ROMs in roms/ are not valid: ${e.message}`, true);
+      return;
+    }
+  }
+
   try {
     const cpu = await idbGet("cpu");
     const main = await idbGet("main");
